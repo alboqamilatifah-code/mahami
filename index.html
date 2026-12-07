@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>منصة مهامي – متابعة الإنجاز الطلابي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+  <div id="modeBanner" class="mode-banner" hidden></div>
+  <main id="main" class="landing">
+    <div class="landing-card card">
+      <div class="logo" aria-hidden="true">📚</div>
+      <h1>منصة مهامي</h1>
+      <p class="lead">متابعة الإنجاز الطلابي بسهولة: المعلم يضيف المهام، والطالب يسجّل إنجازه، والمتابعة لحظية.</p>
+      <div class="landing-actions">
+        <a class="btn btn-primary btn-xl" href="teacher.html"><span aria-hidden="true">👩‍🏫</span> دخول المعلم</a>
+      </div>
+      <div class="note">
+        <h2>أنا طالب أو ولي أمر</h2>
+        <p>افتح الرابط الخاص الذي أرسله لك المعلم، ثم اكتب رمز الدخول.</p>
+      </div>
+    </div>
+  </main>
+  <script src="js/firebase-config.js?v=4"></script>
+  <script src="js/common.js?v=4"></script>
+  <script src="js/database.js?v=4"></script>
+  <script>App.showModeBanner();</script>
+</body>
+</html>

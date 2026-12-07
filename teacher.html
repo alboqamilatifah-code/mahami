@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة المعلم – منصة مهامي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body class="teacher">
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+  <div id="modeBanner" class="mode-banner" hidden></div>
+
+  <!-- تسجيل الدخول -->
+  <main id="loginView" class="landing">
+    <div class="landing-card card">
+      <div class="logo" aria-hidden="true">👩‍🏫</div>
+      <h1>دخول المعلم</h1>
+      <p class="lead">سجّل الدخول للوصول إلى لوحة التحكم.</p>
+      <button id="btnLogin" class="btn btn-primary btn-xl" type="button">
+        <span aria-hidden="true">🔐</span> <span class="label">الدخول بحساب Google</span>
+      </button>
+      <p id="loginHint" class="muted small">يُسمح فقط لحساب المعلم المعتمد.</p>
+      <p><a href="index.html">العودة للرئيسية</a></p>
+    </div>
+  </main>
+
+  <!-- لوحة التحكم -->
+  <div id="appView" hidden>
+    <header class="topbar">
+      <div class="brand"><span aria-hidden="true">📚</span> منصة مهامي</div>
+      <div class="who">
+        <span id="teacherName" class="muted"></span>
+        <button id="btnLogout" class="btn btn-ghost" type="button">تسجيل الخروج</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="أقسام لوحة التحكم">
+      <button role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="true">📊 المتابعة</button>
+      <button role="tab" id="tab-students" aria-controls="panel-students" aria-selected="false" tabindex="-1">👥 الطلاب</button>
+      <button role="tab" id="tab-tasks" aria-controls="panel-tasks" aria-selected="false" tabindex="-1">📝 المهام</button>
+      <button role="tab" id="tab-reports" aria-controls="panel-reports" aria-selected="false" tabindex="-1">🖨️ التقارير</button>
+    </nav>
+
+    <main id="main" class="container">
+
+      <!-- المتابعة -->
+      <section id="panel-progress" role="tabpanel" aria-labelledby="tab-progress">
+        <div class="section-head">
+          <h2>متابعة الإنجاز <span class="live" title="يتحدث تلقائيًا"><span class="dot" aria-hidden="true"></span> مباشر</span></h2>
+        </div>
+        <div id="summary" class="summary"></div>
+        <div id="progressGrid" class="grid"></div>
+        <div id="progressEmpty" class="empty" hidden>
+          <p>لا يوجد طلاب بعد. ابدأ بإضافة طالب من قسم «الطلاب».</p>
+          <button id="btnSeed" class="btn btn-secondary" type="button" hidden>إضافة بيانات تجريبية للتجربة</button>
+        </div>
+      </section>
+
+      <!-- الطلاب -->
+      <section id="panel-students" role="tabpanel" aria-labelledby="tab-students" hidden>
+        <div class="section-head"><h2>إدارة الطلاب</h2></div>
+        <form id="studentForm" class="card form-inline" autocomplete="off">
+          <label for="studentName">اسم الطالب</label>
+          <input id="studentName" name="name" required maxlength="60" placeholder="مثال: سارة أحمد">
+          <button class="btn btn-primary" type="submit">➕ إضافة طالب</button>
+        </form>
+        <p class="muted small">لكل طالب رابط خاص ورمز دخول من 10 أرقام. يُفضّل إرسال الرمز في رسالة منفصلة عن الرابط.</p>
+        <div id="studentsGrid" class="grid"></div>
+      </section>
+
+      <!-- المهام -->
+      <section id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+        <div class="section-head"><h2 id="taskFormTitle">إضافة مهمة</h2></div>
+        <form id="taskForm" class="card form-grid" autocomplete="off">
+          <div class="field">
+            <label for="taskStudent">الطالب</label>
+            <select id="taskStudent" required></select>
+          </div>
+          <div class="field">
+            <label for="taskDue">تاريخ التسليم</label>
+            <input id="taskDue" type="date">
+          </div>
+          <div class="field full lesson-pick">
+            <label for="lessonPick">📚 اختر درسًا تفاعليًا جاهزًا (اختياري)</label>
+            <select id="lessonPick"></select>
+            <p class="muted small">يملأ العنوان والتعليمات ورابط الدرس تلقائيًا، ويمكنك تعديلها. علامة 🔒 تعني أن الدرس لم يُشارك للعامة بعد.</p>
+          </div>
+          <div class="field full">
+            <label for="taskTitle">عنوان المهمة</label>
+            <input id="taskTitle" required maxlength="120" placeholder="مثال: قراءة قصة قصيرة">
+          </div>
+          <div class="field full">
+            <label for="taskDesc">الوصف والتعليمات</label>
+            <textarea id="taskDesc" rows="4" maxlength="2000" placeholder="اكتب خطوات قصيرة وواضحة، كل خطوة في سطر."></textarea>
+          </div>
+          <div class="field full">
+            <label for="taskLink">رابط الدرس (اختياري)</label>
+            <input id="taskLink" type="url" dir="ltr" maxlength="500" placeholder="https://...">
+          </div>
+          <div class="field">
+            <label for="taskImage">صورة توضيحية (اختياري)</label>
+            <input id="taskImage" type="file" accept="image/*">
+            <div id="imagePreview" class="img-preview" hidden>
+              <img alt="معاينة الصورة">
+              <button type="button" id="btnRemoveImage" class="btn btn-ghost small">إزالة الصورة</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="taskStatus">الحالة</label>
+            <select id="taskStatus">
+              <option value="new">🆕 جديدة</option>
+              <option value="in_progress">⏳ قيد التنفيذ</option>
+              <option value="done">✅ مكتملة</option>
+            </select>
+          </div>
+          <div class="actions full">
+            <button class="btn btn-primary" type="submit" id="btnSaveTask">💾 حفظ المهمة</button>
+            <button class="btn btn-ghost" type="button" id="btnCancelEdit" hidden>إلغاء التعديل</button>
+          </div>
+        </form>
+
+        <div class="section-head">
+          <h2>قائمة المهام</h2>
+          <div class="filters">
+            <label for="filterStudent" class="sr-only">تصفية حسب الطالب</label>
+            <select id="filterStudent"></select>
+            <label for="filterStatus" class="sr-only">تصفية حسب الحالة</label>
+            <select id="filterStatus">
+              <option value="">كل الحالات</option>
+              <option value="new">جديدة</option>
+              <option value="in_progress">قيد التنفيذ</option>
+              <option value="done">مكتملة</option>
+            </select>
+          </div>
+        </div>
+        <div id="tasksList" class="task-list"></div>
+      </section>
+
+      <!-- التقارير -->
+      <section id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" hidden>
+        <div class="section-head no-print">
+          <h2>التقارير</h2>
+          <div class="filters">
+            <label for="reportStudent" class="sr-only">اختر التقرير</label>
+            <select id="reportStudent"></select>
+            <button id="btnPrint" class="btn btn-secondary" type="button">🖨️ طباعة التقرير</button>
+          </div>
+        </div>
+        <div id="report" class="report"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/firebase-config.js?v=4"></script>
+  <script src="js/common.js?v=4"></script>
+  <script src="js/database.js?v=4"></script>
+  <script src="js/lessons.js?v=4"></script>
+  <script src="js/auth.js?v=4"></script>
+  <script src="js/teacher.js?v=4"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+rules_version = '2';
+
+// قواعد أمان منصة مهامي
+// بريد المعلم المعتمد: alboqamilatifah@gmail.com (لتغييره عدّل دالة isTeacher أدناه)
+//
+// الفكرة:
+// - المعلم: يُعرف ببريده الموثّق من Google، وله كامل الصلاحيات.
+// - الطالب: يدخل دخولًا مجهولًا (Anonymous)، ثم ينشئ «جلسة» sessions/{uid}
+//   فيها معرّفه ورمزه. القواعد تقارن الرمز بالمخزَّن في secrets/{studentId}
+//   (الذي لا يقرؤه إلا المعلم). إذا غيّر المعلم الرمز أو أوقف الحساب تُلغى الجلسة تلقائيًا.
+// - الطالب يقرأ مهامه فقط، ولا يغيّر إلا حالة الإنجاز ووقتها.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isTeacher() {
+      return request.auth != null
+        && request.auth.token.get('email', '') == 'alboqamilatifah@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function docPath(coll, id) {
+      return /databases/$(database)/documents/$(coll)/$(id);
+    }
+
+    function hasSession() {
+      return request.auth != null && exists(docPath('sessions', request.auth.uid));
+    }
+
+    function session() {
+      return get(docPath('sessions', request.auth.uid)).data;
+    }
+
+    // جلسة صالحة: الرمز ما زال مطابقًا والحساب نشط
+    function isStudent(studentId) {
+      return hasSession()
+        && session().studentId == studentId
+        && get(docPath('secrets', studentId)).data.code == session().code
+        && get(docPath('students', studentId)).data.active == true;
+    }
+
+    function validStudent(d) {
+      return d.keys().hasOnly(['name', 'active', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+        && d.active is bool;
+    }
+
+    function validTask(d) {
+      return d.keys().hasOnly(['studentId', 'title', 'description', 'imageData', 'dueDate', 'lessonUrl', 'status', 'createdAt', 'updatedAt', 'completedAt'])
+        && d.studentId is string && exists(docPath('students', d.studentId))
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.description is string && d.description.size() <= 2000
+        && (d.imageData == null || (d.imageData is string && d.imageData.size() < 750000 && d.imageData.matches('^data:image/.*')))
+        && d.dueDate is string && d.dueDate.size() <= 10
+        && (!('lessonUrl' in d) || d.lessonUrl == null || (d.lessonUrl is string && d.lessonUrl.size() <= 500 && d.lessonUrl.matches('^https://[^ ]+$')))
+        && d.status in ['new', 'in_progress', 'done'];
+    }
+
+    match /students/{studentId} {
+      allow read: if isTeacher();
+      allow create, update: if isTeacher() && validStudent(request.resource.data);
+      allow delete: if isTeacher();
+      // الطالب يقرأ وثيقته فقط (get وليس list)
+      allow get: if isStudent(studentId);
+    }
+
+    match /secrets/{studentId} {
+      allow read, delete: if isTeacher();
+      allow create, update: if isTeacher()
+        && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^[0-9]{10}$');
+    }
+
+    match /sessions/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow delete: if (request.auth != null && request.auth.uid == uid) || isTeacher();
+      allow list: if isTeacher();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['studentId', 'code', 'createdAt'])
+        && request.resource.data.studentId is string
+        && request.resource.data.code is string
+        && request.resource.data.createdAt == request.time
+        && exists(docPath('secrets', request.resource.data.studentId))
+        && get(docPath('secrets', request.resource.data.studentId)).data.code == request.resource.data.code
+        && get(docPath('students', request.resource.data.studentId)).data.active == true;
+      // لا تعديل للجلسة: لتغيير الطالب يجب حذفها وإنشاء جديدة
+    }
+
+    match /tasks/{taskId} {
+      allow read, delete: if isTeacher();
+      allow create, update: if isTeacher() && validTask(request.resource.data);
+
+      // الطالب يقرأ مهامه فقط (يشمل الاستعلام where studentId == معرّفه)
+      allow read: if isStudent(resource.data.studentId);
+
+      // الطالب يغيّر الحالة ووقت الإنجاز فقط، ولا يمكنه نقل المهمة لطالب آخر
+      allow update: if isStudent(resource.data.studentId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'completedAt'])
+        && request.resource.data.status in ['new', 'in_progress', 'done']
+        && request.resource.data.updatedAt == request.time
+        && (
+          (request.resource.data.status == 'done' && request.resource.data.completedAt == request.time)
+          || (request.resource.data.status != 'done' && request.resource.data.completedAt == null)
+        );
+    }
+
+    // أي مسار آخر مرفوض افتراضيًا
+  }
+}
